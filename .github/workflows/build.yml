@@ -12,6 +12,7 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - run: cp ../index.html www/index.html
       - run: npm install
       - run: npm run prep
       - run: npx cap add android
