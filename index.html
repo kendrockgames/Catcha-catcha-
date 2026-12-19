@@ -38,13 +38,13 @@ body.touch:not(.menu) #touch{display:block;position:fixed;inset:0;pointer-events
 body.touch canvas{max-width:none;width:min(100vw,calc(100vh*1.636));width:min(100vw,calc(100dvh*1.636));border:0}
 body.touch:not(.menu) #net{position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;opacity:.85}
 #zone{position:absolute;left:0;top:0;bottom:0;width:48%;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:calc(var(--b)*2.2);height:calc(var(--b)*2.2);border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(20,20,28,.35);pointer-events:none;left:calc(26px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));opacity:.7}
+#stick{position:absolute;width:calc(var(--b)*3);height:calc(var(--b)*3);border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(20,20,28,.35);pointer-events:none;left:calc(26px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));opacity:.7}
 #knob{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:rgba(255,255,255,.45);border:2px solid rgba(255,255,255,.6)}
 .pad.r{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:calc(var(--b)*.35);align-items:flex-end}
-#touch button{pointer-events:auto;width:calc(var(--b)*1.55);height:calc(var(--b)*1.55);border-radius:50%;background:rgba(20,20,28,.5);border:3px solid rgba(255,255,255,.3);color:#fff;font-size:calc(var(--b)*.26)}
+#touch button{pointer-events:auto;width:calc(var(--b)*2.15);height:calc(var(--b)*2.15);border-radius:50%;background:rgba(20,20,28,.5);border:3px solid rgba(255,255,255,.3);color:#fff;font-size:calc(var(--b)*.34)}
 #touch button.on{background:rgba(255,255,255,.35)}
 #touch .bst{border-color:#ffd93d}
-#touch .drf{border-color:#3dd9ff;margin-bottom:calc(var(--b)*.9)}
+#touch .drf{border-color:#3dd9ff;margin-bottom:calc(var(--b)*1.1)}
 @media (orientation:portrait){body.touch:not(.menu) #rot{display:flex}}
 @media (max-height:520px){
  #menu{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;width:min(660px,100%);align-items:start}
@@ -98,7 +98,7 @@ const OBS=[[190,130,110,40],[600,130,110,40],[190,380,110,40],[600,380,110,40],[
 /* multiplayer: host runs the game, guests send inputs and render snapshots */
 let total=4,sync=()=>{},rid=0,myIdx=0,isGuest=false,peer=null,gconn=null,conns=[],netLeft=0;
 const label=c=>c.pname||'?';
-const localInput=()=>({thr:clamp(down('gas')-down('rev')+(touch.sy||0),-1,1),steer:clamp(down('right')-down('left')+(touch.sx||0),-1,1),boost:down('boost'),drift:down('drift')});
+const localInput=()=>({thr:down('gas')-down('rev'),steer:down('right')-down('left'),ta:touch.ta==null?null:touch.ta,boost:down('boost'),drift:down('drift')});
 const $=id=>document.getElementById(id),status=t=>{$('st').textContent=t;$('ms').textContent=t};
 function lock(){$('bh').disabled=$('bj').disabled=true}
 function host(){
@@ -119,7 +119,7 @@ function host(){
     cn.prof={name:String(d.name||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,10)||'Player',color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#ff4d4d'};
     cn.inp={};conns.push(cn);sync();newRound();return;
    }
-   if(d&&d.t==='in'&&d.i)cn.inp={thr:clamp(+d.i.thr||0,-1,1),steer:clamp(+d.i.steer||0,-1,1),boost:!!d.i.boost,drift:!!d.i.drift}});
+   if(d&&d.t==='in'&&d.i)cn.inp={thr:clamp(+d.i.thr||0,-1,1),steer:clamp(+d.i.steer||0,-1,1),boost:!!d.i.boost,drift:!!d.i.drift,ta:Number.isFinite(d.i.ta)?d.i.ta:null}});
   cn.on('close',drop);cn.on('error',drop);
  });
 }
@@ -183,8 +183,8 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():goFull(
  const shape=(v,dead,sat)=>{const a=Math.abs(v);return a<dead?0:Math.sign(v)*Math.min(1,(a-dead)/(sat-dead))};
  const move=e=>{let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
   knob.style.transform='translate('+dx+'px,'+dy+'px)';
-  touch.sx=shape(dx/R,.1,.9);touch.sy=shape(-dy/R,.2,.6)};
- const end=e=>{if(e.pointerId!==id)return;id=null;touch.sx=touch.sy=0;knob.style.transform='';stick.style.left=stick.style.top=stick.style.bottom=stick.style.opacity=''};
+  touch.ta=d>R*.25?Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4:null};
+ const end=e=>{if(e.pointerId!==id)return;id=null;touch.ta=null;knob.style.transform='';stick.style.left=stick.style.top=stick.style.bottom=stick.style.opacity=''};
  zone.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;zone.setPointerCapture(id);
   const w=stick.getBoundingClientRect().width;R=w/2*.8;
   cx=clamp(e.clientX,w/2+8,innerWidth*.48);cy=clamp(e.clientY,w/2+8,innerHeight-w/2-8);
@@ -272,19 +272,19 @@ function drive(c,dt){
  let vf=c.vx*fx+c.vy*fy, vl=-c.vx*fy+c.vy*fx;
  const boosting=i.boost&&i.thr>0&&c.boost>0;
  c.boost=clamp(c.boost+(boosting?-.45:.14)*dt,0,1);
- const top=(c.police?285:272)*(boosting?1.4:1)*(c.human?1:.93);
- c.th+=clamp((i.thr||0)-c.th,-7*dt,7*dt);
- c.steer+=clamp((i.steer||0)-c.steer,-8*dt,8*dt);
- if(i.thr<0&&vf>15) vf-=620*dt;
- else if(i.thr>0&&vf<-15) vf+=620*dt;
- else if(i.thr>0&&vf<top) vf+=Math.max(0,c.th)*(boosting?660:440)*(1-.35*clamp(vf/top,0,1))*dt;
- else if(i.thr<0&&vf>-130) vf+=Math.min(0,c.th)*260*dt;
+ const top=(c.police?345:330)*(boosting?1.45:1)*(c.human?1:.93);
+ c.th+=clamp((i.thr||0)-c.th,-14*dt,14*dt);
+ c.steer+=clamp((i.steer||0)-c.steer,-14*dt,14*dt);
+ if(i.thr<0&&vf>15) vf-=820*dt;
+ else if(i.thr>0&&vf<-15) vf+=820*dt;
+ else if(i.thr>0&&vf<top) vf+=Math.max(0,c.th)*(boosting?950:660)*(1-.35*clamp(vf/top,0,1))*dt;
+ else if(i.thr<0&&vf>-130) vf+=Math.min(0,c.th)*320*dt;
  else if(!i.thr) vf-=vf*.9*dt+Math.sign(vf)*Math.min(Math.abs(vf),25*dt);
  if(vf>top) vf-=(vf-top)*2.5*dt;
- vl*=Math.exp(-(i.drift?1.5:9)*dt);
+ vl*=Math.exp(-(i.drift?1.6:11)*dt);
  if(i.drift) vf-=vf*.35*dt;
- const bite=clamp(Math.abs(vf)/110,0,1)*Math.sign(vf);
- c.a+=c.steer*bite*(i.drift?4.1:3.1)/(1+Math.abs(vf)/900)*dt;
+ let bite=clamp(Math.abs(vf)/80,0,1)*Math.sign(vf);if(i.pivot&&vf>-30)bite=Math.max(bite,.75);
+ c.a+=c.steer*bite*(i.drift?4.6:3.8)/(1+Math.abs(vf)/1100)*dt;
  c.vx=fx*vf-fy*vl; c.vy=fy*vf+fx*vl;
  c.x+=c.vx*dt; c.y+=c.vy*dt;
 }
@@ -359,6 +359,9 @@ function update(dt){
  for(const c of live){
   c.cd-=dt;c.surv+=dt;
   c.in=c.id===myIdx?localInput():c.human?((conns[c.id-1]||{}).inp||{}):think(c,dt);
+  /* joystick (tank style, 8 directions): the car turns to face the pushed direction and drives forward, never reversing */
+  if(c.in.ta!=null){const df=wrap(c.in.ta-c.a),vf=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);
+   c.in=Object.assign({},c.in,{thr:1,steer:clamp(df*3.4,-1,1),pivot:true})}
  }
  for(let n=0;n<3;n++){
   live.forEach(c=>c.alive&&drive(c,dt/3));
